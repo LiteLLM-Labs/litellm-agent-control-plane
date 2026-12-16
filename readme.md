@@ -1,5 +1,8 @@
 # LiteLLM Agent Control Plane
 
+> [!IMPORTANT]
+> LiteLLM Agent Platform (LAP) has been superseded by [**Moyai**](https://github.com/BerriAI/moyai), our self-hosted cloud coding agent. See the [Moyai documentation](https://docs.litellm.ai/docs/self_hosted_coding_agents/moyai) to get started.
+
 1 place to call all your agents - OpenCode, Hermes, Claude
 Managed Agents, Cursor Agents API, Deep Agents.
 
