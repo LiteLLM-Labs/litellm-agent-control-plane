@@ -3,6 +3,7 @@ use sqlx::PgPool;
 
 use crate::{db::managed_agents::runtime_events, errors::GatewayError, proxy::state::AppState};
 
+use crate::errors::is_unique_violation;
 use super::runtime_lifecycle::mark_session_status;
 
 pub(super) async fn reconcile_terminal_status_from_events(
@@ -30,7 +31,13 @@ pub(super) async fn persist_runtime_event_values(
         return Ok(());
     };
     for event in items {
-        runtime_events::repository::append(pool, session_id, event.clone()).await?;
+        match runtime_events::repository::append(pool, session_id, event.clone()).await {
+            Ok(_) => {}
+            Err(error) if is_unique_violation(&error) => {
+                // Duplicate event from concurrent live-stream persist; ignore idempotently.
+            }
+            Err(error) => return Err(error),
+        }
     }
     Ok(())
 }

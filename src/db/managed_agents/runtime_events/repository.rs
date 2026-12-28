@@ -15,6 +15,16 @@ pub async fn append(
     event: Value,
 ) -> Result<RuntimeEventRow, GatewayError> {
     let mut tx = pool.begin().await.map_err(GatewayError::Database)?;
+    // Lock the session row to serialize seq allocation and prevent
+    // concurrent live-stream persist + reconcile race conditions (issue #506).
+    sqlx::query(
+        r#"SELECT id FROM "LiteLLM_ManagedAgentSessionsTable" WHERE id = $1 FOR UPDATE"#,
+    )
+    .bind(session_id)
+    .fetch_optional(tx.as_mut())
+    .await
+    .map_err(GatewayError::Database)?;
+
     let event_key = event_key(&event);
     let event_type = event
         .get("type")
