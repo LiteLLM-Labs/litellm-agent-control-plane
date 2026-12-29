@@ -100,6 +100,22 @@ impl GatewayError {
     }
 }
 
+pub(crate) fn is_unique_violation(error: &GatewayError) -> bool {
+    // Postgres unique violation: GatewayError::Database wraps sqlx::Error
+    // Check if it's a database error with Postgres constraint 23505
+    if let GatewayError::Database(sqlx_err) = error {
+        if let sqlx::Error::Database(pg_err) = sqlx_err {
+            pg_err.constraint()
+                .map(|c| c == "23505")
+                .unwrap_or(false)
+        } else {
+            false
+        }
+    } else {
+        false
+    }
+}
+
 impl IntoResponse for GatewayError {
     fn into_response(self) -> Response {
         let status = self.status();
